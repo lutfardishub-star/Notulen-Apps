@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 0.1 Global Helpers
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == 'lutfardishub@gmail.com';
+    }
+
+    function isOwner(data) {
+      return isSignedIn() && data.get('userId', '') == request.auth.uid;
+    }
+
+    // --- Letters Collection ---
+    match /letters/{letterId} {
+      // Secure List Query: Enforce that the query must filter by userId
+      // Or allow if the user is an admin
+      allow list: if isAdmin() || (isSignedIn() && resource.data.get('userId', '') == request.auth.uid);
+      allow get: if isAdmin() || isOwner(existing());
+      
+      allow create: if (isAdmin() || isSignedIn()) && isValidId(letterId) && 
+        incoming().get('userId', '') == request.auth.uid &&
+        incoming().uploadDate is number &&
+        incoming().nomorSurat is string &&
+        incoming().nomorSurat.size() < 500 &&
+        incoming().namaInstansi is string &&
+        incoming().namaInstansi.size() < 500;
+
+      allow update: if isAdmin() || (isOwner(existing()) &&
+        incoming().get('userId', '') == existing().get('userId', '') &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nomorSurat', 'namaInstansi', 'perihal', 'tanggalSurat', 'extractedDetails', 'hasFile']));
+
+      allow delete: if isAdmin() || isOwner(existing());
+    }
+
+    // --- Notes Collection ---
+    match /notes/{noteId} {
+      allow list: if isAdmin() || (isSignedIn() && resource.data.get('userId', '') == request.auth.uid);
+      allow get: if isAdmin() || isOwner(existing());
+
+      allow create: if (isAdmin() || isSignedIn()) && isValidId(noteId) &&
+        incoming().get('userId', '') == request.auth.uid &&
+        incoming().createdAt is number &&
+        exists(/databases/$(database)/documents/letters/$(incoming().get('letterId', 'none')));
+
+      allow update: if isAdmin() || (isOwner(existing()) &&
+        incoming().get('userId', '') == existing().get('userId', '') &&
+        incoming().get('letterId', '') == existing().get('letterId', '') &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['content', 'notulis']));
+
+      allow delete: if isAdmin() || isOwner(existing());
+    }
+  }
+}

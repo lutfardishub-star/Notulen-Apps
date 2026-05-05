@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "Letter": {
+      "title": "Letter",
+      "description": "Information about an incoming letter",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "nomorSurat": { "type": "string" },
+        "namaInstansi": { "type": "string" },
+        "perihal": { "type": "string" },
+        "tanggalSurat": { "type": "string" },
+        "uploadDate": { "type": "number" },
+        "extractedDetails": {
+          "type": "object",
+          "properties": {
+            "tanggalRapat": { "type": "string" },
+            "waktuRapat": { "type": "string" },
+            "lokasiRapat": { "type": "string" },
+            "agendaRapat": { "type": "string" },
+            "pesertaUndangan": { 
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["id", "userId", "nomorSurat", "namaInstansi", "perihal", "uploadDate"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Meeting minutes created for a letter",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userCode": { "type": "string" },
+        "letterId": { "type": "string" },
+        "content": { "type": "string" },
+        "notulis": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "userId", "userCode", "letterId", "content", "notulis", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/letters/{letterId}": {
+      "schema": "Letter",
+      "description": "Collection of uploaded letters"
+    },
+    "/notes/{noteId}": {
+      "schema": "Note",
+      "description": "Collection of meeting notes"
+    }
+  }
+}

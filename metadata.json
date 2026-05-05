@@ -1,0 +1,6 @@
+{
+  "name": "NotulenKita - Pembuat Notulen Rapat",
+  "description": "Aplikasi cerdas untuk membuat notulen rapat otomatis dari dokumen PDF undangan. Ekstrak informasi nomor surat, instansi, perihal, dan tanggal secara otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
